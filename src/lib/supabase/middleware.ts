@@ -34,9 +34,10 @@ export async function updateSession(request: NextRequest) {
     redirectUrl.pathname = pathname;
     redirectUrl.search = "";
     const redirectResponse = NextResponse.redirect(redirectUrl);
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
-    });
+    const setCookies = typeof supabaseResponse.headers.getSetCookie === "function" ? supabaseResponse.headers.getSetCookie() : [];
+    for (const cookie of setCookies) {
+      redirectResponse.headers.append("set-cookie", cookie);
+    }
     return redirectResponse;
   };
 

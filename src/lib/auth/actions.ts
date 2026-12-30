@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { appOrigin } from "@/lib/auth/origin";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/auth/session";
 import {
@@ -13,12 +14,6 @@ import {
   zodFieldErrors,
   type AuthFormState,
 } from "@/lib/auth/validation";
-
-function appOrigin() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
-  if (configured && /^https?:\/\//i.test(configured)) return configured;
-  return "http://localhost:3000";
-}
 
 function invalidFields(error: Parameters<typeof zodFieldErrors>[0]): AuthFormState {
   return { error: "Please fix the highlighted fields.", fieldErrors: zodFieldErrors(error) };
@@ -59,7 +54,7 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.name },
-      emailRedirectTo: `${appOrigin()}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${await appOrigin()}/auth/callback?next=/dashboard`,
     },
   });
   if (error) return { error: mapAuthError(error.message) };
@@ -74,7 +69,7 @@ export async function requestPasswordReset(_state: AuthFormState, formData: Form
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${appOrigin()}/auth/callback?next=/reset-password`,
+    redirectTo: `${await appOrigin()}/auth/callback?next=/reset-password`,
   });
   if (error) {
     const lower = error.message.toLowerCase();
