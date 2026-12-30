@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server"; export function GET(){return NextResponse.json({status:"ok",application:"CareerToolkit",modules:["ebooks","resume-builder","resume-templates","naukri-optimization","mock-interviews","career-consulting"]})}

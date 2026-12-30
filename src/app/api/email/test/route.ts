@@ -1,0 +1,2 @@
+import {NextRequest,NextResponse} from "next/server";import {z} from "zod";import {sendEmail} from "@/lib/email";
+const schema=z.object({to:z.string().email()});export async function POST(req:NextRequest){try{const {to}=schema.parse(await req.json());const result=await sendEmail(to,"CareerToolkit email test","<p>Your CareerToolkit email integration is working.</p>");return NextResponse.json({sent:!result.error})}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Email failed"},{status:400})}}

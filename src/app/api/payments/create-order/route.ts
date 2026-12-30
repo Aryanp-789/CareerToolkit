@@ -1,0 +1,3 @@
+import {NextRequest,NextResponse} from "next/server";import {z} from "zod";import {getRazorpay} from "@/lib/razorpay";
+const schema=z.object({amountPaise:z.number().int().positive().max(100000000),receipt:z.string().min(5).max(40)});
+export async function POST(req:NextRequest){try{const body=schema.parse(await req.json());const order=await getRazorpay().orders.create({amount:body.amountPaise,currency:"INR",receipt:body.receipt});return NextResponse.json({orderId:order.id,amount:order.amount,currency:order.currency,keyId:process.env.RAZORPAY_KEY_ID})}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to create order"},{status:400})}}
