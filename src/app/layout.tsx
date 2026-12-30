@@ -1,3 +1,24 @@
-import type { Metadata } from "next"; import "./globals.css"; import Link from "next/link";
-export const metadata: Metadata={title:"CareerToolkit | Switch smarter. Grow faster.",description:"Career tools, resume resources, interview preparation and career consulting."};
-export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body><header className="container nav"><Link className="brand" href="/">CareerToolkit</Link><nav className="navlinks"><Link href="/ebooks">E-books</Link><Link href="/resume-builder">Resume Builder</Link><Link href="/resume-templates">Templates</Link><Link href="/naukri-optimization">Naukri Help</Link><Link href="/mock-interviews">Mock Interviews</Link><Link href="/career-consulting">Consulting</Link><Link href="/dashboard">Dashboard</Link></nav></header>{children}<footer className="container footer">© {new Date().getFullYear()} CareerToolkit. Practical resources for your next career move. <span> | </span><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></footer></body></html>}
+import type { Metadata } from "next";
+import "./globals.css";
+import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
+
+export const metadata: Metadata = {
+  title: "CareerToolkit | Switch smarter. Grow faster.",
+  description: "Career tools, resume resources, interview preparation and career consulting.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <SiteHeader />
+        {children}
+        <footer className="container footer">
+          © {new Date().getFullYear()} CareerToolkit. Practical resources for your next career move. <span> | </span>
+          <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+        </footer>
+      </body>
+    </html>
+  );
+}
