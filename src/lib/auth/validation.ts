@@ -64,7 +64,12 @@ export function mapAuthError(message: string) {
   if (lower.includes("already registered") || lower.includes("already been registered")) {
     return "An account with this email already exists. Log in instead.";
   }
-  if (lower.includes("password")) return "Choose a stronger password of at least 8 characters.";
+  if (lower.includes("should be different") || lower.includes("same as the old")) {
+    return "Choose a password you have not used before.";
+  }
+  if (lower.includes("at least") || lower.includes("too short") || lower.includes("weak") || lower.includes("pwned")) {
+    return "Choose a stronger password of at least 8 characters.";
+  }
   if (lower.includes("rate limit") || lower.includes("too many") || lower.includes("security purposes")) {
     return "Too many attempts. Wait a moment and try again.";
   }

@@ -31,8 +31,13 @@ export async function getSessionUser(): Promise<SessionState> {
       return { configured: true, user: null, profileName: null };
     }
 
-    const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", data.user.id).maybeSingle();
-    const fullName = profile && typeof profile.full_name === "string" ? profile.full_name : null;
+    let fullName: string | null = null;
+    try {
+      const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", data.user.id).maybeSingle();
+      fullName = profile && typeof profile.full_name === "string" ? profile.full_name : null;
+    } catch {
+      fullName = null;
+    }
     return { configured: true, user: data.user, profileName: fullName };
   } catch {
     return { configured: true, user: null, profileName: null };
