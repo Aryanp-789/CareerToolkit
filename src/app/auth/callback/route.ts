@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { appOrigin } from "@/lib/auth/origin";
+import { isSupabaseConfigured } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 const NEXT_PATHS = new Set(["/dashboard", "/reset-password"]);
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   const nextPath = requestedNext && NEXT_PATHS.has(requestedNext) ? requestedNext : "/dashboard";
 
   const origin = await appOrigin();
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || !code) {
+  if (!isSupabaseConfigured() || !code) {
     return NextResponse.redirect(new URL("/login?error=link", origin));
   }
 

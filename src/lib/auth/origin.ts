@@ -1,4 +1,9 @@
-const LOCAL_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
+const LOCAL_ORIGINS = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+];
 
 const PRODUCTION_ORIGIN = "https://career-toolkit-git-main-aryan-patils-projects-52e168fa.vercel.app";
 
