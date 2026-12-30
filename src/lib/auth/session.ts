@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
 export type SessionState = {
   configured: boolean;
@@ -8,7 +9,7 @@ export type SessionState = {
 };
 
 export function isSupabaseConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return getSupabaseConfig() !== null;
 }
 
 export function displayName(profileName: string | null | undefined, metadataName: unknown, email: string | null | undefined) {

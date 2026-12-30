@@ -24,6 +24,24 @@ function text(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+function logAuthFailure(action: string, error: unknown) {
+  if (!(error instanceof Error)) {
+    console.error(`[auth:${action}] Unexpected non-error failure`, { type: typeof error });
+    return;
+  }
+
+  const details = error as Error & { code?: string; status?: number };
+  const message = details.message
+    .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[redacted email]")
+    .replace(/([?&](?:access_token|refresh_token|token|apikey|key)=)[^&\s]*/gi, "$1[redacted]");
+  console.error(`[auth:${action}] Request failed`, {
+    name: details.name,
+    code: details.code,
+    status: details.status,
+    message,
+  });
+}
+
 export async function signIn(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = loginSchema.safeParse({
     email: text(formData, "email"),
@@ -48,17 +66,27 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
   if (!parsed.success) return invalidFields(parsed.error);
   if (!isSupabaseConfigured()) return { error: "Supabase is not configured yet. Add the public URL and anon key." };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      data: { full_name: parsed.data.name },
-      emailRedirectTo: `${await appOrigin()}/auth/callback?next=/dashboard`,
-    },
-  });
-  if (error) return { error: mapAuthError(error.message) };
-  if (data.session) redirect("/dashboard");
+  let signUpResult;
+  try {
+    const supabase = await createClient();
+    signUpResult = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        data: { full_name: parsed.data.name },
+        emailRedirectTo: `${await appOrigin()}/auth/callback?next=/dashboard`,
+      },
+    });
+  } catch (error) {
+    logAuthFailure("sign-up", error);
+    return { error: "We couldn't complete registration right now. Please try again." };
+  }
+
+  if (signUpResult.error) {
+    logAuthFailure("sign-up", signUpResult.error);
+    return { error: mapAuthError(signUpResult.error.message) };
+  }
+  if (signUpResult.data.session) redirect("/dashboard");
   return { message: "Check your email to confirm your account. Then you can log in." };
 }
 

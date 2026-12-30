@@ -73,6 +73,15 @@ export function mapAuthError(message: string) {
   if (lower.includes("rate limit") || lower.includes("too many") || lower.includes("security purposes")) {
     return "Too many attempts. Wait a moment and try again.";
   }
+  if (lower.includes("redirect") && (lower.includes("not allowed") || lower.includes("invalid"))) {
+    return "Supabase rejected the signup callback URL. Allow the local callback URL in Supabase Authentication settings.";
+  }
+  if (lower.includes("signup is disabled") || lower.includes("signups not allowed")) {
+    return "Account registration is disabled in Supabase Authentication settings.";
+  }
+  if (lower.includes("database error saving new user")) {
+    return "Supabase could not finish creating the account. Check the Supabase Auth logs for the database error.";
+  }
   if (lower.includes("unable to validate email") || lower.includes("invalid email")) return "Enter a valid email address.";
   return "Something went wrong. Please try again.";
 }
