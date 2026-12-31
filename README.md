@@ -96,7 +96,7 @@ The generic `POST /api/payments/verify` endpoint does not grant ebook access. Do
 Verify a sending domain in Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`. A test endpoint is available at `POST /api/email/test` with `{"to":"your-email@example.com"}`. Protect or remove this test endpoint before public launch and add rate limiting.
 
 ## 6. Deploy to Vercel
-1. In Vercel, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the Razorpay variables for each required environment. Keep the service-role key server-only.
+1. In Vercel, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, the Razorpay variables, and `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` for each required environment. Keep service-role, Razorpay secret, and R2 credentials server-only; never use a `NEXT_PUBLIC_` prefix for them.
 2. Set `NEXT_PUBLIC_APP_URL` to the production origin and add the production callback URL to Supabase Auth's allowed redirect URLs.
 3. Configure the Razorpay webhook to use the production `/api/webhooks/razorpay` URL and the matching webhook secret.
 4. Deploy using your usual approved workflow, then test login, admin authorization, ebook upload, free download, restricted purchase and webhook reconciliation with non-production accounts.
