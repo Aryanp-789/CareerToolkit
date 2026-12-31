@@ -6,6 +6,7 @@ import { ProfileForm } from "@/components/auth/ProfileForm";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { displayName } from "@/lib/auth/session";
 import { getUserContext } from "@/lib/auth/authorization";
+import { loadPublishedEbookCatalog } from "@/lib/ebooks/catalog";
 
 export const metadata: Metadata = { title: "Dashboard | CareerToolkit" };
 
@@ -14,20 +15,13 @@ export default async function Dashboard() {
   if (!identity.authenticated) redirect("/login");
   const { supabase, user } = identity.context;
 
-  const [profileResult, ebookResult, categoryResult, ordersResult] = await Promise.all([
+  const [profileResult, catalog, ordersResult] = await Promise.all([
     supabase.from("profiles").select("full_name,phone").eq("id", user.id).maybeSingle(),
-    supabase
-      .from("ebooks")
-      .select("id,title,description,price_paise,access_level,cover_path,category_id")
-      .eq("published", true)
-      .order("title"),
-    supabase.from("ebook_categories").select("id,name").order("name"),
+    loadPublishedEbookCatalog(supabase),
     supabase.from("ebook_orders").select("ebook_id").eq("status", "paid"),
   ]);
   const queryErrors = [
     { query: "profiles", error: profileResult.error },
-    { query: "ebooks", error: ebookResult.error },
-    { query: "ebook_categories", error: categoryResult.error },
     { query: "ebook_orders", error: ordersResult.error },
   ].filter((result) => result.error);
   if (queryErrors.length) {
@@ -43,21 +37,11 @@ export default async function Dashboard() {
   const profileName = profileResult.data?.full_name ?? null;
   const name = displayName(profileName, user.user_metadata?.full_name, user.email);
   const email = user.email ?? "Email unavailable";
-  const categoryById = new Map((categoryResult.data ?? []).map((item) => [item.id, item.name]));
   const paidEbookIds = new Set((ordersResult.data ?? []).map((order) => order.ebook_id));
-  const ebooks = (ebookResult.data ?? []).map((ebook) => ({
-    id: ebook.id,
-    title: ebook.title,
-    description: ebook.description ?? "",
-    pricePaise: ebook.price_paise,
-    accessLevel: ebook.access_level as "free" | "restricted",
-    category: ebook.category_id ? categoryById.get(ebook.category_id) ?? "Uncategorized" : "Uncategorized",
-    coverUrl: ebook.cover_path
-      ? supabase.storage.from("ebook-covers").getPublicUrl(ebook.cover_path).data.publicUrl
-      : null,
-    hasAccess: ebook.access_level === "free" || paidEbookIds.has(ebook.id),
+  const ebooks = catalog.ebooks.map((ebook) => ({
+    ...ebook,
+    hasAccess: ebook.accessLevel === "free" || paidEbookIds.has(ebook.id),
   }));
-  const categoryNames = [...new Set(ebooks.map((ebook) => ebook.category))].sort();
 
   return (
     <main className="container section">
@@ -77,7 +61,13 @@ export default async function Dashboard() {
           />
         </div>
       </div>
-      <EbookLibrary ebooks={ebooks} categories={categoryNames} />
+      <EbookLibrary
+        ebooks={ebooks}
+        categories={catalog.categories}
+        isAuthenticated
+        title="Your ebook library"
+        headingLevel="h2"
+      />
       <p className="muted">Resume tools, service requests, and bookings remain available from the existing service pages.</p>
       <Link href="/" className="btn secondary">Back home</Link>
     </main>

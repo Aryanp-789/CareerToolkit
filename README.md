@@ -28,7 +28,7 @@ Open http://localhost:3001. The development server uses port 3001 and a separate
 
 ## 3. Configure Supabase
 1. Create a Supabase project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
-2. Run migrations `001_initial_schema.sql`, `002_lock_profile_role.sql`, `003_career_platform.sql`, and `004_restore_ebook_catalog_schema.sql` in order using the Supabase SQL Editor (or your normal migration workflow). Migration 004 safely restores the ebook catalog columns and category table if they are missing.
+2. Run migrations `001_initial_schema.sql` through `005_ebook_learning_metadata.sql` in order using the Supabase SQL Editor (or your normal migration workflow). Migration 004 safely restores the ebook catalog columns and category table if they are missing. Then run `006_seed_ebook_learning_categories.sql` to insert the learning-library taxonomy; it is safe to rerun and does not create ebook records.
 3. Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret. Never prefix it with `NEXT_PUBLIC_` or use it in browser code. It is required for the admin user list and trusted payment processing.
 4. Migration 003 creates the private `ebook-files` bucket and public-read `ebook-covers` bucket with upload/download policies. It also creates the ebook tables and RLS policies; do not replace them with broad access policies.
 5. To create the first administrator, register a normal account, find its ID in Supabase Authentication → Users, then have the database owner promote that specific profile in the SQL Editor:
@@ -40,6 +40,7 @@ Open http://localhost:3001. The development server uses port 3001 and a separate
    ```
 
    Do not expose an admin registration flow or allow users to update their own role. Existing `candidate` and `consultant` roles remain non-admin.
+6. After applying migrations 005 and 006, manage main categories and subcategories from `/admin/categories`, and manage ebook metadata and validated uploads from `/admin/ebooks`. Users browse and search published resources at `/ebooks`; free downloads and paid restricted downloads still use the existing authenticated download and checkout flows.
 
 ## 4. Configure Razorpay
 Set test credentials in `.env.local`:

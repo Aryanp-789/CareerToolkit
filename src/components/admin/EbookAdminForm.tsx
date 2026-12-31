@@ -6,11 +6,13 @@ import { saveEbookAction } from "@/lib/ebooks/admin-actions";
 import type { EbookActionState } from "@/lib/ebooks/validation";
 import { FormStatus } from "@/components/auth/FormField";
 
-type CategoryOption = { id: string; name: string };
+type CategoryOption = { id: string; name: string; parent_id: string | null };
 type EbookInput = {
   id: string;
   title: string;
+  author: string | null;
   description: string | null;
+  learning_outcomes: string[];
   category_id: string | null;
   access_level: "free" | "restricted";
   price_paise: number;
@@ -115,6 +117,7 @@ export function EbookAdminForm({
   }, []);
 
   const [state, action, pending] = useActionState(saveOnce, initialState);
+  const mainCategories = categories.filter((category) => !category.parent_id);
 
   return (
     <form className="form admin-form" action={action} aria-busy={pending}>
@@ -125,15 +128,41 @@ export function EbookAdminForm({
         {state.fieldErrors?.title ? <small className="form-error">{state.fieldErrors.title}</small> : null}
       </label>
       <label>
+        <span>Author</span>
+        <input name="author" defaultValue={ebook?.author ?? ""} maxLength={160} />
+        {state.fieldErrors?.author ? <small className="form-error">{state.fieldErrors.author}</small> : null}
+      </label>
+      <label>
         <span>Description</span>
         <textarea name="description" defaultValue={ebook?.description ?? ""} rows={4} maxLength={5000} />
         {state.fieldErrors?.description ? <small className="form-error">{state.fieldErrors.description}</small> : null}
       </label>
       <label>
-        <span>Category</span>
+        <span>Learning outcomes (one per line, up to 20)</span>
+        <textarea
+          name="learningOutcomes"
+          defaultValue={ebook?.learning_outcomes.join("\n") ?? ""}
+          rows={5}
+          maxLength={6000}
+        />
+        {state.fieldErrors?.learningOutcomes
+          ? <small className="form-error">{state.fieldErrors.learningOutcomes}</small>
+          : null}
+      </label>
+      <label>
+        <span>Main category or subcategory</span>
         <select name="categoryId" defaultValue={ebook?.category_id ?? ""}>
           <option value="">Uncategorized</option>
-          {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          {mainCategories.map((mainCategory) => (
+            <optgroup key={mainCategory.id} label={mainCategory.name}>
+              <option value={mainCategory.id}>{mainCategory.name} (main category)</option>
+              {categories
+                .filter((category) => category.parent_id === mainCategory.id)
+                .map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+            </optgroup>
+          ))}
         </select>
       </label>
       <div className="admin-form-row">
