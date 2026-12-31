@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { appOrigin } from "@/lib/auth/origin";
 import { mapAuthError, loginSchema, type AuthFormState } from "@/lib/auth/validation";
-import { isSupabaseConfigured } from "@/lib/auth/session";
+import { isSupabaseConfigured, logSupabaseConfigUnavailable } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export async function adminSignIn(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -21,6 +21,7 @@ export async function adminSignIn(_state: AuthFormState, formData: FormData): Pr
     };
   }
   if (!isSupabaseConfigured()) {
+    logSupabaseConfigUnavailable("admin-sign-in");
     return { error: "Supabase is not configured yet. Add the public URL and anon key." };
   }
 
