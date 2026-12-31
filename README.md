@@ -1,8 +1,8 @@
-# CareerToolkit – deployable modular starter
+# CareerToolkit
 
-CareerToolkit is a single Next.js application organized into six independently maintained business modules: E-books, Resume Builder, Resume Templates, Naukri Profile Optimization, Mock Interviews and Career Consulting.
+CareerToolkit is a Next.js application organized into six business modules: E-books, Resume Builder, Resume Templates, Naukri Profile Optimization, Mock Interviews and Career Consulting. It includes Supabase authentication, a role-protected admin console, profile management, and an ebook library with access-controlled downloads.
 
-> **Scope and production note:** This ZIP is a working application foundation and deployment starter, not a finished commercial platform. The public pages, module routing, health endpoint, Supabase schema/RLS baseline, Razorpay order/signature endpoints, Resend helper and CI workflow are included. User-facing signup/login forms, complete CRUD workflows, PDF design/export, consultant scheduling, admin authorization, payment-to-product entitlement persistence and production webhook processing still require implementation and testing. Do not accept real customer payments until those workflows and policies are completed and independently tested.
+> **Production note:** Run all migrations in a non-production project first and complete the manual Auth, Storage, Razorpay and deployment checks below. The ebook checkout uses server-verified payment state; do not treat the legacy generic Razorpay endpoints as ebook entitlements.
 
 ## Stack
 - Next.js App Router + React + TypeScript
@@ -24,15 +24,22 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The site can render without provider credentials. Provider-backed endpoints require valid environment variables.
+Open http://localhost:3001. The development server uses port 3001 and a separate `.next-dev` build directory to avoid collisions with production builds. The site can render without provider credentials; provider-backed endpoints require valid environment variables.
 
 ## 3. Configure Supabase
-1. Create a Supabase project and copy its Project URL and publishable/anon key.
-2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
-3. Open Supabase SQL Editor and run `supabase/migrations/001_initial_schema.sql`.
-4. Create private Storage buckets named `ebooks`, `resume-files`, `resume-templates`, and `naukri-reports`.
-5. Add storage policies that authorize only the owner/admin/assigned consultant. Do not make candidate files public.
-6. Review and extend RLS for consultant and admin operations. The migration intentionally does not grant broad admin access by default.
+1. Create a Supabase project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
+2. Run migrations `001_initial_schema.sql`, `002_lock_profile_role.sql`, `003_career_platform.sql`, and `004_restore_ebook_catalog_schema.sql` in order using the Supabase SQL Editor (or your normal migration workflow). Migration 004 safely restores the ebook catalog columns and category table if they are missing.
+3. Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret. Never prefix it with `NEXT_PUBLIC_` or use it in browser code. It is required for the admin user list and trusted payment processing.
+4. Migration 003 creates the private `ebook-files` bucket and public-read `ebook-covers` bucket with upload/download policies. It also creates the ebook tables and RLS policies; do not replace them with broad access policies.
+5. To create the first administrator, register a normal account, find its ID in Supabase Authentication → Users, then have the database owner promote that specific profile in the SQL Editor:
+
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = 'AUTH_USER_UUID';
+   ```
+
+   Do not expose an admin registration flow or allow users to update their own role. Existing `candidate` and `consultant` roles remain non-admin.
 
 ## 4. Configure Razorpay
 Set test credentials in `.env.local`:
@@ -40,26 +47,24 @@ Set test credentials in `.env.local`:
 - `RAZORPAY_KEY_SECRET`
 - `RAZORPAY_WEBHOOK_SECRET`
 
-Create a webhook pointing to `https://YOUR_DOMAIN/api/webhooks/razorpay` and subscribe to relevant payment/order events. The included webhook verifies the signature but has a TODO for idempotent database persistence and entitlement updates. Implement that before production.
+Create a webhook pointing to `https://YOUR_DOMAIN/api/webhooks/razorpay` and configure the same webhook secret in `RAZORPAY_WEBHOOK_SECRET`. The ebook checkout creates orders from the server-stored ebook price and confirms payment with Razorpay before granting access. Test checkout and webhook delivery in Razorpay test mode before production.
 
-Create an order with `POST /api/payments/create-order` and JSON such as:
+For the ebook dashboard, users can purchase restricted ebooks in the app; the API creates the order at `POST /api/ebooks/{id}/orders`, and confirmation is handled by `POST /api/ebooks/orders/verify`. The existing generic endpoint `POST /api/payments/create-order` is not an ebook entitlement flow. Its example request is retained for other integrations only:
 
 ```json
 {"amountPaise":29900,"receipt":"ct-order-1001"}
 ```
 
-Verify checkout response with `POST /api/payments/verify`. The endpoint verifies signature only; your server must also persist the payment and grant the purchased entitlement after verification/webhook reconciliation.
+The generic `POST /api/payments/verify` endpoint does not grant ebook access. Do not use it to validate ebook purchases.
 
 ## 5. Configure Resend
 Verify a sending domain in Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`. A test endpoint is available at `POST /api/email/test` with `{"to":"your-email@example.com"}`. Protect or remove this test endpoint before public launch and add rate limiting.
 
 ## 6. Deploy to Vercel
-1. Push this project to a private or public GitHub repository.
-2. In Vercel, import the GitHub repository.
-3. Add all required environment variables under Project Settings → Environment Variables.
-4. Deploy. Vercel automatically builds on pushes to the configured production branch.
-5. Add your custom domain in Vercel and configure the DNS records shown there.
-6. Update `NEXT_PUBLIC_APP_URL`, Razorpay webhook URL and Resend domain configuration.
+1. In Vercel, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the Razorpay variables for each required environment. Keep the service-role key server-only.
+2. Set `NEXT_PUBLIC_APP_URL` to the production origin and add the production callback URL to Supabase Auth's allowed redirect URLs.
+3. Configure the Razorpay webhook to use the production `/api/webhooks/razorpay` URL and the matching webhook secret.
+4. Deploy using your usual approved workflow, then test login, admin authorization, ebook upload, free download, restricted purchase and webhook reconciliation with non-production accounts.
 
 ## 7. GitHub CI
 The workflow in `.github/workflows/ci.yml` installs dependencies, runs TypeScript checks and builds on pushes/PRs. Vercel's Git integration performs deployment. `npm install` will create `package-lock.json`; commit it for reproducible CI installs (then you can change the workflow to `npm ci`).
@@ -71,16 +76,12 @@ The workflow in `.github/workflows/ci.yml` installs dependencies, runs TypeScrip
 - `src/lib/` – shared Supabase, payment and email integrations.
 - `supabase/migrations/` – versioned database schema.
 
-## 9. Before accepting real users/payments
-- Implement Supabase Auth signup/login and server-side session checks.
-- Add role-aware server authorization for candidate, consultant and admin.
-- Add admin/consultant RLS policies or secure server-only service-role operations.
-- Implement complete CRUD, input validation, upload scanning/limits and private signed downloads.
-- Persist Razorpay orders, payment IDs, webhook events and product entitlements idempotently.
-- Add refund, cancellation, booking conflict and rescheduling workflows.
-- Add rate limiting, CAPTCHA/abuse controls, audit logs, backups and monitoring.
-- Add privacy policy, terms, refund policy, consent and applicable Indian tax/business compliance review.
-- Test with Razorpay test mode and non-production users before switching to live mode.
+## 9. Operational checks
+- Apply migrations only after reviewing them and confirming a database backup.
+- Verify that ordinary users cannot access `/admin`, change roles, upload/delete files, or download restricted ebooks without a paid entitlement.
+- Verify that admins can manage ebooks/categories and that ebook file downloads are served through authorized signed URLs.
+- Test signup, login, password recovery, email confirmation settings, and checkout in a non-production Supabase/Razorpay environment.
+- Add operational requirements such as refunds, rate limiting, audit logs, monitoring, privacy/terms pages and applicable compliance review before launch.
 
 ## 10. Useful commands
 
