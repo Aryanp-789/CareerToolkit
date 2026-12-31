@@ -8,7 +8,7 @@ export default async function AdminEbooks() {
   const { supabase } = await requireAdminPage();
   const { data: ebooks, error } = await supabase
     .from("ebooks")
-    .select("id,title,description,price_paise,access_level,published,updated_at,category_id")
+    .select("id,title,author,description,price_paise,access_level,published,updated_at,category_id")
     .order("updated_at", { ascending: false });
   if (error) {
     console.error("[admin:ebooks] Failed to load ebook list", { code: error.code });
@@ -17,10 +17,16 @@ export default async function AdminEbooks() {
 
   const categoryIds = [...new Set((ebooks ?? []).map((ebook) => ebook.category_id).filter(Boolean))];
   const categoriesResult = categoryIds.length
-    ? await supabase.from("ebook_categories").select("id,name").in("id", categoryIds)
+    ? await supabase.from("ebook_categories").select("id,name,parent_id").in("id", categoryIds)
     : { data: [], error: null };
   if (categoriesResult.error) throw new Error("Unable to load ebook categories.");
-  const categories = new Map((categoriesResult.data ?? []).map((category) => [category.id, category.name]));
+  const categories = new Map((categoriesResult.data ?? []).map((category) => [category.id, category]));
+  const parentIds = [...new Set((categoriesResult.data ?? []).map((category) => category.parent_id).filter(Boolean))];
+  const parentsResult = parentIds.length
+    ? await supabase.from("ebook_categories").select("id,name").in("id", parentIds)
+    : { data: [], error: null };
+  if (parentsResult.error) throw new Error("Unable to load main ebook categories.");
+  const parentNames = new Map((parentsResult.data ?? []).map((category) => [category.id, category.name]));
 
   return (
     <section className="admin-content">
@@ -42,9 +48,21 @@ export default async function AdminEbooks() {
               <tr key={ebook.id}>
                 <td>
                   <Link className="admin-table-link" href={`/admin/ebooks/${ebook.id}/edit`}>{ebook.title}</Link>
+                  {ebook.author ? <small>By {ebook.author}</small> : null}
                   <small>{ebook.description?.slice(0, 100) || "No description"}</small>
                 </td>
-                <td>{ebook.category_id ? categories.get(ebook.category_id) ?? "Uncategorized" : "Uncategorized"}</td>
+                <td>
+                  {ebook.category_id
+                    ? (() => {
+                      const category = categories.get(ebook.category_id);
+                      return category
+                        ? category.parent_id
+                          ? `${parentNames.get(category.parent_id) ?? "Category"} / ${category.name}`
+                          : category.name
+                        : "Uncategorized";
+                    })()
+                    : "Uncategorized"}
+                </td>
                 <td><span className="tag">{ebook.access_level === "free" ? "Free" : "Restricted"}</span></td>
                 <td>{ebook.access_level === "free" ? "Free" : `₹${(ebook.price_paise / 100).toFixed(0)}`}</td>
                 <td>{ebook.published ? "Published" : "Draft"}</td>

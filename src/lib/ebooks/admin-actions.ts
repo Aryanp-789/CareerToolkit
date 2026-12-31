@@ -1,9 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAdminContext } from "@/lib/auth/authorization";
+import { getAdminContext, type AdminContext } from "@/lib/auth/authorization";
 import { validateStagedUpload } from "@/lib/ebooks/storage-validation";
-import { ebookFormSchema, slugFromName, type EbookActionState } from "@/lib/ebooks/validation";
+import {
+  categoryFormSchema,
+  ebookFormSchema,
+  slugFromName,
+  type EbookActionState,
+} from "@/lib/ebooks/validation";
 
 function formString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -18,7 +23,12 @@ function formInput(formData: FormData) {
   return {
     id: formString(formData, "id"),
     title: formString(formData, "title"),
+    author: formString(formData, "author"),
     description: formString(formData, "description"),
+    learningOutcomes: formString(formData, "learningOutcomes")
+      .split(/\r?\n/)
+      .map((outcome) => outcome.trim())
+      .filter(Boolean),
     categoryId: formString(formData, "categoryId"),
     accessLevel: formString(formData, "accessLevel"),
     priceRupees: formString(formData, "priceRupees"),
@@ -49,7 +59,8 @@ export async function saveEbookAction(
     for (const issue of parsed.error.issues) {
       const field = issue.path[0];
       if (
-        (field === "title" || field === "description" || field === "categoryId" ||
+        (field === "title" || field === "author" || field === "description" ||
+          field === "learningOutcomes" || field === "categoryId" ||
           field === "accessLevel" || field === "priceRupees") &&
         !fieldErrors[field]
       ) {
@@ -103,7 +114,9 @@ export async function saveEbookAction(
 
   const ebook = {
     title: input.title,
+    author: input.author || null,
     description: input.description || null,
+    learning_outcomes: input.learningOutcomes,
     category_id: input.categoryId || null,
     access_level: input.accessLevel,
     price_paise: input.priceRupees,
@@ -227,20 +240,95 @@ export async function createCategoryAction(
 ): Promise<EbookActionState> {
   const authorization = await getAdminContext();
   if (!authorization.authorized) return { error: "Admin access is required." };
-  const name = formString(formData, "name").trim();
-  const slug = slugFromName(name);
-  if (!name || name.length > 80 || !slug) return { error: "Enter a category name with letters or numbers." };
+  return saveCategory(authorization.context.supabase, formData, false);
+}
 
-  const { error } = await authorization.context.supabase.from("ebook_categories").insert({ name, slug });
-  if (error) {
-    if (error.code === "23505") return { error: "That category name already exists." };
-    console.error("[admin:category-create] Database insert failed", { code: error.code });
-    return { error: "Unable to create the category." };
+export async function updateCategoryAction(
+  _state: EbookActionState,
+  formData: FormData,
+): Promise<EbookActionState> {
+  const authorization = await getAdminContext();
+  if (!authorization.authorized) return { error: "Admin access is required." };
+  return saveCategory(authorization.context.supabase, formData, true);
+}
+
+async function saveCategory(
+  supabase: AdminContext["supabase"],
+  formData: FormData,
+  update: boolean,
+): Promise<EbookActionState> {
+  const parsed = categoryFormSchema.safeParse({
+    id: formString(formData, "id"),
+    name: formString(formData, "name"),
+    description: formString(formData, "description"),
+    parentId: formString(formData, "parentId"),
+  });
+  if (!parsed.success) return { error: "Enter a valid category name and description." };
+
+  const input = parsed.data;
+  const nameSlug = slugFromName(input.name);
+  if (!nameSlug) return { error: "Enter a category name with letters or numbers." };
+  if (update && !input.id) return { error: "Choose an existing category to edit." };
+  if (input.parentId && input.parentId === input.id) {
+    return { error: "A category cannot be its own parent." };
   }
+
+  let parentSlug = "";
+  if (input.parentId) {
+    const { data: parent, error: parentError } = await supabase
+      .from("ebook_categories")
+      .select("id,slug,parent_id")
+      .eq("id", input.parentId)
+      .maybeSingle();
+    if (parentError || !parent) return { error: "Choose an existing main category." };
+    if (parent.parent_id) return { error: "Subcategories must be placed under a main category." };
+    parentSlug = parent.slug;
+  }
+
+  if (update) {
+    const { data: current, error: currentError } = await supabase
+      .from("ebook_categories")
+      .select("id,parent_id")
+      .eq("id", input.id)
+      .maybeSingle();
+    if (currentError || !current) return { error: "Category not found." };
+    if (!current.parent_id && input.parentId) {
+      const { data: children, error: childrenError } = await supabase
+        .from("ebook_categories")
+        .select("id")
+        .eq("parent_id", input.id)
+        .limit(1);
+      if (childrenError) return { error: "Unable to check this category's subcategories." };
+      if (children?.length) {
+        return { error: "Move or delete its subcategories before making this a subcategory." };
+      }
+    }
+  }
+
+  const slug = [parentSlug, nameSlug].filter(Boolean).join("-");
+  const values = {
+    name: input.name,
+    slug,
+    description: input.description || null,
+    parent_id: input.parentId || null,
+  };
+  const result = update
+    ? await supabase.from("ebook_categories").update(values).eq("id", input.id)
+    : await supabase.from("ebook_categories").insert(values);
+  if (result.error) {
+    if (result.error.code === "23505") return { error: "That category already exists under this parent." };
+    console.error(`[admin:category-${update ? "update" : "create"}] Database write failed`, {
+      code: result.error.code,
+    });
+    return { error: "Unable to save the category." };
+  }
+
   revalidatePath("/admin");
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/ebooks");
   revalidatePath("/dashboard");
-  return { message: "Category created." };
+  revalidatePath("/ebooks");
+  return { message: update ? "Category updated." : "Category created." };
 }
 
 export async function deleteCategoryAction(
@@ -254,6 +342,14 @@ export async function deleteCategoryAction(
     return { error: "Invalid category." };
   }
 
+  const { data: children, error: childrenError } = await authorization.context.supabase
+    .from("ebook_categories")
+    .select("id")
+    .eq("parent_id", id)
+    .limit(1);
+  if (childrenError) return { error: "Unable to check this category's subcategories." };
+  if (children?.length) return { error: "Delete or move its subcategories before deleting this main category." };
+
   const { error } = await authorization.context.supabase.from("ebook_categories").delete().eq("id", id);
   if (error) {
     console.error("[admin:category-delete] Database delete failed", { code: error.code });
@@ -263,5 +359,6 @@ export async function deleteCategoryAction(
   revalidatePath("/admin/categories");
   revalidatePath("/admin/ebooks");
   revalidatePath("/dashboard");
+  revalidatePath("/ebooks");
   return { message: "Category deleted." };
 }

@@ -11,10 +11,10 @@ export default async function EditEbook({ params }: { params: Promise<{ id: stri
   const [ebookResult, categoriesResult] = await Promise.all([
     supabase
       .from("ebooks")
-      .select("id,title,description,category_id,access_level,price_paise,published,cover_path")
+      .select("id,title,author,description,learning_outcomes,category_id,access_level,price_paise,published,cover_path")
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("ebook_categories").select("id,name").order("name"),
+    supabase.from("ebook_categories").select("id,name,parent_id").order("name"),
   ]);
   if (ebookResult.error || categoriesResult.error) throw new Error("Unable to load ebook details.");
   if (!ebookResult.data) notFound();

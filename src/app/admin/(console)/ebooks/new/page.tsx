@@ -8,7 +8,7 @@ export default async function NewEbook() {
   const { supabase } = await requireAdminPage();
   const { data: categories, error } = await supabase
     .from("ebook_categories")
-    .select("id,name")
+    .select("id,name,parent_id")
     .order("name");
   if (error) throw new Error("Unable to load ebook categories.");
 
