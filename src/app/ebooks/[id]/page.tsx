@@ -49,7 +49,7 @@ export default async function EbookDetailsPage({ params }: { params: Promise<{ i
       {wikiContent.article ? (
         <article className="wiki-chapter">
           <h3>{wikiContent.article.title}</h3>
-          <WikiMarkdown content={wikiContent.article.bodyMarkdown} />
+          <WikiMarkdown content={wikiContent.article.bodyMarkdown} title={wikiContent.article.title} />
         </article>
       ) : null}
       {wikiContent.chapters.length ? (
@@ -71,7 +71,7 @@ export default async function EbookDetailsPage({ params }: { params: Promise<{ i
               key={chapter.wikiPath}
             >
               <h3>{chapter.title}</h3>
-              <WikiMarkdown content={chapter.bodyMarkdown} />
+              <WikiMarkdown content={chapter.bodyMarkdown} title={chapter.title} />
             </article>
           ))}
         </>

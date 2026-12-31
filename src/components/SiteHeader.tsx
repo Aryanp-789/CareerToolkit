@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { displayName, getSessionUser } from "@/lib/auth/session";
+import { SiteNavigation } from "@/components/SiteNavigation";
+import { GraduationCap } from "lucide-react";
 
 export async function SiteHeader() {
   const session = await getSessionUser();
@@ -9,25 +11,18 @@ export async function SiteHeader() {
     : null;
 
   return (
-    <header className="container nav">
-      <Link className="brand" href="/">CareerToolkit</Link>
-      <nav className="navlinks">
-        <Link href="/ebooks">E-books</Link>
-        <Link href="/resume-builder">Resume Builder</Link>
-        <Link href="/resume-templates">Templates</Link>
-        <Link href="/naukri-optimization">Naukri Help</Link>
-        <Link href="/mock-interviews">Mock Interviews</Link>
-        <Link href="/career-consulting">Consulting</Link>
-        <Link href="/dashboard">Dashboard</Link>
-        {name ? (
-          <>
-            <span>{name}</span>
-            <LogoutButton variant="link" />
-          </>
-        ) : (
-          <Link href="/login">Log in</Link>
-        )}
-      </nav>
+    <header className="site-header">
+      <div className="container site-header-inner">
+        <Link className="brand desktop-brand" href="/">
+          <span className="brand-mark"><GraduationCap size={20} aria-hidden="true" /></span>
+          <span>CareerToolkit</span>
+        </Link>
+        <SiteNavigation
+          name={name}
+          email={session.user?.email ?? null}
+          logoutButton={session.user ? <LogoutButton variant="link" /> : undefined}
+        />
+      </div>
     </header>
   );
 }

@@ -238,7 +238,9 @@ export async function loadWikiPage(supabase: SupabaseClient, wikiPath: string) {
     author: row.author,
     summary: row.summary,
     bodyMarkdown: row.body_markdown ?? "",
+    categorySlug: row.category_slug,
     categoryName: row.category_name,
+    parentCategorySlug: row.parent_category_slug,
     parentCategoryName: row.parent_category_name,
     updatedAt: row.updated_at,
   };

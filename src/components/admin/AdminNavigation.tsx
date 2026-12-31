@@ -1,21 +1,18 @@
 import Link from "next/link";
+import { GraduationCap } from "lucide-react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
-
-const links = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/ebooks", label: "Ebooks" },
-  { href: "/admin/categories", label: "Categories" },
-  { href: "/admin/wiki-sync", label: "Wiki sync" },
-  { href: "/admin/users", label: "Users" },
-];
+import { AdminNavLinks } from "@/components/admin/AdminNavLinks";
 
 export function AdminNavigation({ email }: { email: string }) {
   return (
     <aside className="admin-sidebar">
-      <Link className="brand" href="/">CareerToolkit</Link>
+      <Link className="brand" href="/">
+        <span className="brand-mark"><GraduationCap size={20} aria-hidden="true" /></span>
+        <span>CareerToolkit</span>
+      </Link>
       <p className="admin-sidebar-label">Admin console</p>
       <nav aria-label="Admin navigation">
-        {links.map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
+        <AdminNavLinks />
       </nav>
       <div className="admin-sidebar-bottom">
         <span className="muted">{email}</span>

@@ -10,13 +10,13 @@ export default async function AdminLogin() {
   if (access.authorized) redirect("/admin");
 
   return (
-    <main className="container section">
-      <span className="eyebrow">CareerToolkit administration</span>
-      <h1>Admin sign in</h1>
-      <p className="muted">Admin access is assigned by the database owner.</p>
-      <div className="card" style={{ maxWidth: 480 }}>
+    <main className="admin-login-page">
+      <section className="admin-login-card" aria-labelledby="admin-login-heading">
+        <span className="eyebrow">CareerToolkit administration</span>
+        <h1 id="admin-login-heading">Admin sign in</h1>
+        <p className="muted">Admin access is assigned by the database owner.</p>
         <AdminLoginForm />
-      </div>
+      </section>
     </main>
   );
 }

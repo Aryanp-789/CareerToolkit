@@ -22,16 +22,18 @@ export function EbookLibrary({
   ebooks,
   categories,
   isAuthenticated,
+  initialSearch = "",
   title = "Technology and methodology library",
   headingLevel = "h1",
 }: {
   ebooks: LibraryItem[];
   categories: EbookLibraryCategory[];
   isAuthenticated: boolean;
+  initialSearch?: string;
   title?: string;
   headingLevel?: "h1" | "h2";
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialSearch);
   const [mainCategoryId, setMainCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [accessFilter, setAccessFilter] = useState<AccessFilter>("all");

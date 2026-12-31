@@ -11,7 +11,12 @@ export const metadata: Metadata = {
   description: "Explore practical technology, software engineering, business, and career learning resources.",
 };
 
-export default async function EbooksPage() {
+export default async function EbooksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string | string[] }>;
+}) {
+  const query = await searchParams;
   const identity = await getUserContext();
   const supabase = identity.authenticated ? identity.context.supabase : await createClient();
   const [catalog, wikiLibrary] = await Promise.all([
@@ -26,6 +31,7 @@ export default async function EbooksPage() {
     ])
     : [{ data: [], error: null }, { data: null, error: null }];
 
+  const initialSearch = Array.isArray(query.search) ? query.search[0] ?? "" : query.search ?? "";
   if (ordersResult.error) {
     console.error("[ebooks:library] Entitlement query failed", { code: ordersResult.error.code });
     throw new Error("Unable to load ebook access.");
@@ -48,12 +54,14 @@ export default async function EbooksPage() {
         ebooks={ebooks}
         categories={catalog.categories}
         isAuthenticated={identity.authenticated}
+        initialSearch={initialSearch}
       />
       <WikiLearningLibrary
         resources={wikiLibrary.resources}
         categories={wikiLibrary.categories}
         syncedAt={wikiLibrary.syncedAt}
         migrationRequired={wikiLibrary.migrationRequired}
+        initialSearch={initialSearch}
       />
     </main>
   );

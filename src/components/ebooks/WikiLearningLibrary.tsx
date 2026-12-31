@@ -4,19 +4,22 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { WikiLearningCategory, WikiLearningResource } from "@/lib/ebooks/wiki-catalog";
 import { wikiDetailHref } from "@/lib/ebooks/wiki-routes";
+import { formatWikiSummary, formatWikiTitle } from "@/lib/ebooks/wiki-presentation";
 
 export function WikiLearningLibrary({
   resources,
   categories,
   syncedAt,
   migrationRequired,
+  initialSearch = "",
 }: {
   resources: WikiLearningResource[];
   categories: WikiLearningCategory[];
   syncedAt: string | null;
   migrationRequired: boolean;
+  initialSearch?: string;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialSearch);
   const [categorySlug, setCategorySlug] = useState("");
   const [parentCategorySlug, setParentCategorySlug] = useState("");
 
@@ -110,26 +113,29 @@ export function WikiLearningLibrary({
           </p>
           {visibleResources.length ? (
             <div className="wiki-resource-grid">
-              {visibleResources.map((resource) => (
-                <article className="card wiki-resource-card" key={resource.wikiPath}>
-                  <div className="ebook-card-meta">
-                    <span className="tag tag-free">Free Wiki material</span>
-                    {resource.categoryName
-                      ? <span className="tag">{[resource.parentCategoryName, resource.categoryName].filter(Boolean).join(" / ")}</span>
-                      : null}
-                  </div>
-                  <h3>
-                    <Link href={wikiDetailHref(resource.wikiPath)}>
-                      {resource.title}
-                    </Link>
-                  </h3>
-                  <p className="muted">{resource.author ? `By ${resource.author}` : "Author not listed"}</p>
-                  {resource.summary ? <p>{resource.summary}</p> : null}
-                  <Link className="btn secondary" href={wikiDetailHref(resource.wikiPath)}>
-                    Read learning material
+            {visibleResources.map((resource) => {
+              const summary = formatWikiSummary(resource.summary);
+              return (
+              <article className="card wiki-resource-card" key={resource.wikiPath}>
+                <div className="ebook-card-meta">
+                  <span className="tag tag-free">Free Wiki material</span>
+                  {resource.categoryName
+                    ? <span className="tag">{[resource.parentCategoryName, resource.categoryName].filter(Boolean).join(" / ")}</span>
+                    : null}
+                </div>
+                <h3>
+                  <Link href={wikiDetailHref(resource.wikiPath)}>
+                    {formatWikiTitle(resource.title)}
                   </Link>
-                </article>
-              ))}
+                </h3>
+                <p className="muted">{resource.author ? `By ${resource.author}` : "Author not listed"}</p>
+                {summary ? <p>{summary}</p> : null}
+                <Link className="btn secondary" href={wikiDetailHref(resource.wikiPath)}>
+                  Read learning material
+                </Link>
+              </article>
+              );
+            })}
             </div>
           ) : (
             <div className="ebook-empty-state">
