@@ -11,30 +11,32 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
+    "@aws-sdk/s3-request-presigner": "^3.1200.0",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.1",
     "gray-matter": "^4.0.3",
     "isomorphic-git": "^1.27.2",
     "lucide-react": "^0.468.0",
     "next": "^15.2.0",
+    "razorpay": "^2.9.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^9.0.3",
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.0",
-    "razorpay": "^2.9.6",
     "resend": "^4.1.2",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.0",
+    "@tailwindcss/postcss": "^4.0.6",
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "eslint": "^9.19.0",
     "eslint-config-next": "^15.2.0",
     "tailwindcss": "^4.0.6",
-    "@tailwindcss/postcss": "^4.0.6",
     "typescript": "^5.7.3",
     "vitest": "^5.1.2"
   }

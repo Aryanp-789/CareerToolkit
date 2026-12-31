@@ -8,6 +8,7 @@ CareerToolkit is a Next.js application organized into six business modules: E-bo
 - Next.js App Router + React + TypeScript
 - Tailwind CSS v4
 - Supabase PostgreSQL, Auth and Storage
+- Private Cloudflare R2 ebook notes with short-lived signed downloads
 - Razorpay payment integration foundation
 - Resend email integration foundation
 - GitHub Actions CI and Vercel hosting
@@ -69,6 +70,11 @@ learning_outcomes:
 Use page names `Category--<slug>.md`, `Topic--<parent-slug>--<subcategory-slug>.md`, `Ebook--<slug>.md`, and `Chapter--<ebook-slug>--<number>--<slug>.md` for structured pages. Category and topic pages require a globally unique `category_slug`; topic pages also require `parent_category_slug` for an existing main category. Ebook and chapter pages must include `ebook_id` for an existing published free Supabase ebook. Pages referencing missing, unpublished, or restricted ebooks are skipped; no ebook or order is created or deleted. Set `draft: true`, `published: false`, or `visibility: restricted` to exclude a page from the public snapshot.
 
 Wiki Markdown is rendered with HTML disabled and sanitization enabled. Actual ebook PDFs remain in the private Supabase Storage bucket and continue using the existing authenticated download flow.
+
+## 3b. Cloudflare R2 study notes
+Set the server-only `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME=my-career-website-data` variables in `.env.local` and in the deployment environment. Never expose the access credentials through a `NEXT_PUBLIC_` variable. The private bucket must contain the exact `ebooks/{CATEGORY}/{TECHNOLOGY}/{TECHNOLOGY}_notes.txt` keys from the library catalog.
+
+The existing `/ebooks` page combines published Supabase ebooks and TXT notes discovered dynamically from the R2 `ebooks/` prefix in one library interface. The server lists and caches TXT object metadata for 60 seconds; new files in the documented category/technology/filename layout appear after the cache expires and the page refreshes. `GET /api/ebooks/search` returns catalog metadata only. Viewing a note requires a signed-in user and fetches only the selected object through `GET /api/ebooks/document`; `GET /api/ebooks/download` checks the discovered object and redirects to a 60-second presigned URL. Both document routes validate that the exact object key is present in the discovered catalog. The two sources remain separate internally; R2 notes do not need Supabase ebook rows. There is no chatbot in the current app to connect to the notes endpoint.
 
 ## 4. Configure Razorpay
 Set test credentials in `.env.local`:
