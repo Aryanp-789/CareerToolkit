@@ -1,14 +1,15 @@
 export default function EbooksLoading() {
   return (
     <main className="container section" aria-busy="true" aria-label="Loading ebook library">
-      <div className="ebook-loading-heading" />
-      <div className="ebook-loading-filters">
+      <p className="muted" role="status">Loading learning library...</p>
+      <div className="ebook-loading-heading" aria-hidden="true" />
+      <div className="ebook-loading-filters" aria-hidden="true">
         <div />
         <div />
         <div />
         <div />
       </div>
-      <div className="ebook-grid">
+      <div className="ebook-grid" aria-hidden="true">
         {[1, 2, 3].map((item) => (
           <div className="card ebook-loading-card" key={item}>
             <div className="ebook-loading-cover" />

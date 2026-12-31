@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "CareerToolkit | Switch smarter. Grow faster.",
@@ -14,10 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SiteHeader />
         {children}
-        <footer className="container footer">
-          © {new Date().getFullYear()} CareerToolkit. Practical resources for your next career move. <span> | </span>
-          <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );
