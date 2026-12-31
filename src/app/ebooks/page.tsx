@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { EbookLibrary } from "@/components/ebooks/EbookLibrary";
+import { WikiLearningLibrary } from "@/components/ebooks/WikiLearningLibrary";
 import { getUserContext } from "@/lib/auth/authorization";
 import { loadPublishedEbookCatalog } from "@/lib/ebooks/catalog";
+import { loadWikiLearningLibrary } from "@/lib/ebooks/wiki-catalog";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -12,7 +14,10 @@ export const metadata: Metadata = {
 export default async function EbooksPage() {
   const identity = await getUserContext();
   const supabase = identity.authenticated ? identity.context.supabase : await createClient();
-  const catalog = await loadPublishedEbookCatalog(supabase);
+  const [catalog, wikiLibrary] = await Promise.all([
+    loadPublishedEbookCatalog(supabase),
+    loadWikiLearningLibrary(supabase),
+  ]);
 
   const [ordersResult, profileResult] = identity.authenticated
     ? await Promise.all([
@@ -43,6 +48,12 @@ export default async function EbooksPage() {
         ebooks={ebooks}
         categories={catalog.categories}
         isAuthenticated={identity.authenticated}
+      />
+      <WikiLearningLibrary
+        resources={wikiLibrary.resources}
+        categories={wikiLibrary.categories}
+        syncedAt={wikiLibrary.syncedAt}
+        migrationRequired={wikiLibrary.migrationRequired}
       />
     </main>
   );

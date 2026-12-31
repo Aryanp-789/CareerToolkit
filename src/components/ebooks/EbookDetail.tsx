@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { EbookLibraryItem } from "@/lib/ebooks/catalog";
 import { EbookAccessButton } from "@/components/ebooks/EbookAccessButton";
 import { useEbookCheckout } from "@/components/ebooks/useEbookCheckout";
@@ -8,9 +9,11 @@ import { useEbookCheckout } from "@/components/ebooks/useEbookCheckout";
 export function EbookDetail({
   ebook,
   isAuthenticated,
+  wikiMaterial,
 }: {
   ebook: EbookLibraryItem & { hasAccess: boolean };
   isAuthenticated: boolean;
+  wikiMaterial?: ReactNode;
 }) {
   const { checkoutScript, checkoutReady, activeEbookId, message, purchase } = useEbookCheckout();
 
@@ -61,6 +64,7 @@ export function EbookDetail({
           {message ? <p className="notice" role="status">{message}</p> : null}
         </div>
       </article>
+      {wikiMaterial}
     </main>
   );
 }
