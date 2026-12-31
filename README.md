@@ -28,7 +28,7 @@ Open http://localhost:3001. The development server uses port 3001 and a separate
 
 ## 3. Configure Supabase
 1. Create a Supabase project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
-2. Run migrations `001_initial_schema.sql` through `005_ebook_learning_metadata.sql` in order using the Supabase SQL Editor (or your normal migration workflow). Migration 004 safely restores the ebook catalog columns and category table if they are missing. Then run `006_seed_ebook_learning_categories.sql` to insert the learning-library taxonomy; it is safe to rerun and does not create ebook records.
+2. Run migrations `001_initial_schema.sql` through `005_ebook_learning_metadata.sql` in order using the Supabase SQL Editor (or your normal migration workflow). Migration 004 safely restores the ebook catalog columns and category table if they are missing. Then run `006_seed_ebook_learning_categories.sql` to insert the learning-library taxonomy; it is safe to rerun and does not create ebook records. For the Wiki library, review and manually run `007_github_wiki_learning_content.sql`.
 3. Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret. Never prefix it with `NEXT_PUBLIC_` or use it in browser code. It is required for the admin user list and trusted payment processing.
 4. Migration 003 creates the private `ebook-files` bucket and public-read `ebook-covers` bucket with upload/download policies. It also creates the ebook tables and RLS policies; do not replace them with broad access policies.
 5. To create the first administrator, register a normal account, find its ID in Supabase Authentication → Users, then have the database owner promote that specific profile in the SQL Editor:
@@ -41,6 +41,34 @@ Open http://localhost:3001. The development server uses port 3001 and a separate
 
    Do not expose an admin registration flow or allow users to update their own role. Existing `candidate` and `consultant` roles remain non-admin.
 6. After applying migrations 005 and 006, manage main categories and subcategories from `/admin/categories`, and manage ebook metadata and validated uploads from `/admin/ebooks`. Users browse and search published resources at `/ebooks`; free downloads and paid restricted downloads still use the existing authenticated download and checkout flows.
+
+## 3a. GitHub Wiki learning library
+Set `GITHUB_WIKI_REPOSITORY=owner/repository` to the repository whose Wiki should be synchronized. The approved public source is `devopspracticeonly/devops-interview-preparation`; `.env.example` contains that repository name. Public Wiki synchronization does not require a GitHub token. If a private Wiki is used later, provide `GITHUB_WIKI_TOKEN` as a server-only secret; never prefix it with `NEXT_PUBLIC_`.
+
+Only public learning material is synchronized. A public Wiki is readable outside CareerToolkit, so do not put paid or restricted chapters there. Apply migration 007 manually before using `/admin/wiki-sync`. Synchronization is a manual admin action: it stages and validates a complete snapshot before making it active. The admin result reports discovered, imported, skipped, failed, duplicate, and invalid page-type counts with per-page reasons. Parse failures or duplicate normalized slugs stop publication and leave the previous snapshot active; intentionally private or inaccessible ebook-linked pages are listed as skipped. Wiki category and topic pages upsert the existing `ebook_categories` rows by their stable `slug`; existing category IDs and ebook references are preserved, and missing Wiki categories are never deleted. An `Ebook--...` page updates only the matching existing published free ebook's Wiki-owned metadata (title, author, description, outcomes, and category); access level, price, publication status, file paths, payments, and orders are not changed. `/ebooks` reads the cached Supabase snapshot and does not contact GitHub for each visitor. Failed or incomplete syncs leave the previous snapshot active.
+
+Current flat Wiki pages without metadata are imported as free Wiki resources; titles come from the first Markdown H1 or page name, and a short description is derived from the first paragraph. For richer metadata, add YAML frontmatter at the top of a Wiki Markdown page:
+
+```yaml
+---
+kind: article
+title: Kubernetes deployment strategies
+author: Optional author
+description: A concise public learning summary.
+category_slug: cloud-computing-devops-kubernetes
+category_name: Kubernetes
+parent_category_slug: cloud-computing-devops
+parent_category_name: Cloud Computing and DevOps
+visibility: public
+learning_outcomes:
+  - Compare deployment strategies
+  - Identify rollout and rollback risks
+---
+```
+
+Use page names `Category--<slug>.md`, `Topic--<parent-slug>--<subcategory-slug>.md`, `Ebook--<slug>.md`, and `Chapter--<ebook-slug>--<number>--<slug>.md` for structured pages. Category and topic pages require a globally unique `category_slug`; topic pages also require `parent_category_slug` for an existing main category. Ebook and chapter pages must include `ebook_id` for an existing published free Supabase ebook. Pages referencing missing, unpublished, or restricted ebooks are skipped; no ebook or order is created or deleted. Set `draft: true`, `published: false`, or `visibility: restricted` to exclude a page from the public snapshot.
+
+Wiki Markdown is rendered with HTML disabled and sanitization enabled. Actual ebook PDFs remain in the private Supabase Storage bucket and continue using the existing authenticated download flow.
 
 ## 4. Configure Razorpay
 Set test credentials in `.env.local`:
@@ -89,6 +117,7 @@ The workflow in `.github/workflows/ci.yml` installs dependencies, runs TypeScrip
 ```powershell
 npm run dev
 npm run typecheck
+npm run test
 npm run build
 npm start
 ```

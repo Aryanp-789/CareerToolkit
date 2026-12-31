@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EbookDetail } from "@/components/ebooks/EbookDetail";
+import { WikiMarkdown } from "@/components/ebooks/WikiMarkdown";
 import { getUserContext } from "@/lib/auth/authorization";
 import { loadPublishedEbookCatalog } from "@/lib/ebooks/catalog";
+import { loadWikiEbookContent } from "@/lib/ebooks/wiki-catalog";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Ebook details | CareerToolkit" };
@@ -38,6 +40,45 @@ export default async function EbookDetailsPage({ params }: { params: Promise<{ i
     hasEntitlement = profileResult.data?.role === "admin" || Boolean(ordersResult.data?.length);
   }
 
+  const wikiContent = ebook.accessLevel === "free"
+    ? await loadWikiEbookContent(supabase, ebook.id)
+    : null;
+  const wikiMaterial = wikiContent ? (
+    <section className="wiki-ebook-material" aria-labelledby="wiki-material-title">
+      <h2 id="wiki-material-title">Learning material from the Wiki</h2>
+      {wikiContent.article ? (
+        <article className="wiki-chapter">
+          <h3>{wikiContent.article.title}</h3>
+          <WikiMarkdown content={wikiContent.article.bodyMarkdown} />
+        </article>
+      ) : null}
+      {wikiContent.chapters.length ? (
+        <>
+          <nav className="wiki-chapter-nav" aria-label="Ebook chapters">
+            <h3>Chapters</h3>
+            <ol>
+              {wikiContent.chapters.map((chapter) => (
+                <li key={chapter.wikiPath}>
+                  <a href={`#wiki-chapter-${chapter.chapterOrder}`}>{chapter.title}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          {wikiContent.chapters.map((chapter) => (
+            <article
+              className="wiki-chapter"
+              id={`wiki-chapter-${chapter.chapterOrder}`}
+              key={chapter.wikiPath}
+            >
+              <h3>{chapter.title}</h3>
+              <WikiMarkdown content={chapter.bodyMarkdown} />
+            </article>
+          ))}
+        </>
+      ) : null}
+    </section>
+  ) : null;
+
   return (
     <EbookDetail
       ebook={{
@@ -45,6 +86,7 @@ export default async function EbookDetailsPage({ params }: { params: Promise<{ i
         hasAccess: ebook.accessLevel === "free" || hasEntitlement,
       }}
       isAuthenticated={identity.authenticated}
+      wikiMaterial={wikiMaterial}
     />
   );
 }

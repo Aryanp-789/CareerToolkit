@@ -50,3 +50,51 @@
 @keyframes ebook-loading{to{background-position:-200% 0}}
 @media(max-width:900px){.ebook-library-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.ebook-library-toolbar label:first-child{grid-column:1/-1}}
 @media(max-width:650px){.ebook-library-toolbar{grid-template-columns:1fr}.ebook-library-toolbar label:first-child{grid-column:auto}.ebook-detail{grid-template-columns:1fr}.ebook-detail-cover .ebook-cover{max-height:440px}.ebook-loading-filters{grid-template-columns:1fr 1fr}.ebook-loading-filters>div:first-child{grid-column:1/-1}}
+.wiki-resource-library{display:grid;gap:18px;margin:42px 0}
+.wiki-resource-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.wiki-resource-heading h2{margin:8px 0;font-size:clamp(28px,4vw,38px)}
+.wiki-resource-heading p{max-width:780px;margin:0}
+.wiki-sync-time{font-size:13px}
+.wiki-library-notice{padding:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;color:#9a3412}
+.wiki-resource-toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;padding:18px;background:#fff;border:1px solid #e5e9f2;border-radius:16px}
+.wiki-resource-toolbar label{display:grid;align-content:start;gap:6px;color:#475569;font-size:13px;font-weight:700}
+.wiki-resource-toolbar input,.wiki-resource-toolbar select{min-width:0;width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:inherit}
+.wiki-result-count{margin:0}
+.wiki-resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:16px}
+.wiki-resource-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.wiki-resource-card h3,.wiki-resource-card p{margin:0}
+.wiki-resource-card h3{font-size:19px;line-height:1.35}
+.wiki-resource-card p{color:#475569;line-height:1.55}
+.wiki-resource-card .muted{color:#64748b;font-size:14px}
+.wiki-resource-card .btn{margin-top:auto}
+.wiki-detail-page>a{display:inline-block;margin-bottom:16px}
+.wiki-detail{display:grid;gap:16px;padding:clamp(20px,4vw,42px);background:#fff;border:1px solid #e5e9f2;border-radius:20px;box-shadow:0 8px 30px #18234a0b}
+.wiki-detail h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.12}
+.wiki-detail>p{margin:0}
+.wiki-summary{color:#475569;font-size:18px;line-height:1.6}
+.wiki-markdown{min-width:0;line-height:1.75;overflow-wrap:anywhere}
+.wiki-markdown h1,.wiki-markdown h2,.wiki-markdown h3{margin:1.6em 0 .6em;line-height:1.25}
+.wiki-markdown h1:first-child,.wiki-markdown h2:first-child,.wiki-markdown h3:first-child{margin-top:0}
+.wiki-markdown p,.wiki-markdown ul,.wiki-markdown ol{margin:.8em 0}
+.wiki-markdown img{max-width:100%;height:auto;border-radius:10px}
+.wiki-markdown pre{max-width:100%;overflow:auto;padding:16px;border-radius:10px;background:#0f172a;color:#e2e8f0}
+.wiki-markdown code{overflow-wrap:anywhere}
+.wiki-markdown table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.wiki-markdown th,.wiki-markdown td{padding:8px 10px;border:1px solid #cbd5e1;text-align:left}
+.wiki-markdown a{color:#3730a3;text-decoration:underline}
+.wiki-ebook-material{display:grid;gap:18px;margin:28px 0;padding:clamp(20px,4vw,34px);background:#fff;border:1px solid #e5e9f2;border-radius:18px}
+.wiki-ebook-material h2,.wiki-ebook-material h3{margin:0}
+.wiki-chapter-nav{padding:16px;background:#f8fafc;border-radius:12px}
+.wiki-chapter-nav ol{margin:10px 0 0;padding-left:22px}
+.wiki-chapter-nav a{color:#3730a3}
+.wiki-chapter{min-width:0;padding-top:10px;border-top:1px solid #e5e9f2}
+.wiki-sync-diagnostics{margin:14px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
+.wiki-sync-diagnostics h3{margin-top:0}
+.wiki-sync-diagnostics dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px}
+.wiki-sync-diagnostics dl div{display:flex;justify-content:space-between;gap:12px}
+.wiki-sync-diagnostics dt{color:#475569}
+.wiki-sync-diagnostics dd{margin:0;font-weight:700}
+.wiki-sync-diagnostics details{margin-top:10px}
+.wiki-sync-diagnostics ul{margin:8px 0 0;padding-left:22px}
+.wiki-sync-diagnostics li{overflow-wrap:anywhere}
+@media(max-width:650px){.wiki-resource-toolbar{grid-template-columns:1fr}.wiki-resource-grid{grid-template-columns:1fr}}

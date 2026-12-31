@@ -5,6 +5,7 @@ const links = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/ebooks", label: "Ebooks" },
   { href: "/admin/categories", label: "Categories" },
+  { href: "/admin/wiki-sync", label: "Wiki sync" },
   { href: "/admin/users", label: "Users" },
 ];
 
