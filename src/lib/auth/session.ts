@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { getSupabaseConfig, getSupabaseConfigDiagnostic } from "@/lib/supabase/config";
 
 export type SessionState = {
   configured: boolean;
@@ -10,6 +10,10 @@ export type SessionState = {
 
 export function isSupabaseConfigured() {
   return getSupabaseConfig() !== null;
+}
+
+export function logSupabaseConfigUnavailable(action: string) {
+  console.error(`[auth:${action}] Supabase public configuration unavailable`, getSupabaseConfigDiagnostic());
 }
 
 export function displayName(profileName: string | null | undefined, metadataName: unknown, email: string | null | undefined) {

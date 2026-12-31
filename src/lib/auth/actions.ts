@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { appOrigin } from "@/lib/auth/origin";
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/auth/session";
+import { isSupabaseConfigured, logSupabaseConfigUnavailable } from "@/lib/auth/session";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -48,7 +48,10 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
     password: text(formData, "password"),
   });
   if (!parsed.success) return invalidFields(parsed.error);
-  if (!isSupabaseConfigured()) return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  if (!isSupabaseConfigured()) {
+    logSupabaseConfigUnavailable("sign-in");
+    return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -64,7 +67,10 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
     confirmPassword: text(formData, "confirmPassword"),
   });
   if (!parsed.success) return invalidFields(parsed.error);
-  if (!isSupabaseConfigured()) return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  if (!isSupabaseConfigured()) {
+    logSupabaseConfigUnavailable("sign-up");
+    return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  }
 
   let signUpResult;
   try {
@@ -93,7 +99,10 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
 export async function requestPasswordReset(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = forgotPasswordSchema.safeParse({ email: text(formData, "email") });
   if (!parsed.success) return invalidFields(parsed.error);
-  if (!isSupabaseConfigured()) return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  if (!isSupabaseConfigured()) {
+    logSupabaseConfigUnavailable("password-reset-request");
+    return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
@@ -113,7 +122,10 @@ export async function updatePassword(_state: AuthFormState, formData: FormData):
     confirmPassword: text(formData, "confirmPassword"),
   });
   if (!parsed.success) return invalidFields(parsed.error);
-  if (!isSupabaseConfigured()) return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  if (!isSupabaseConfigured()) {
+    logSupabaseConfigUnavailable("password-update");
+    return { error: "Supabase is not configured yet. Add the public URL and anon key." };
+  }
 
   const supabase = await createClient();
   const { data, error: userError } = await supabase.auth.getUser();

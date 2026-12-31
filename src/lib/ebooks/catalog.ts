@@ -38,10 +38,20 @@ export async function loadPublishedEbookCatalog(supabase: SupabaseClient) {
 
   if (ebookResult.error || categoryResult.error) {
     if (ebookResult.error) {
-      console.error("[ebooks:catalog] Ebook query failed", { code: ebookResult.error.code });
+      console.error("[ebooks:catalog] Ebook query failed", {
+        code: ebookResult.error.code,
+        message: ebookResult.error.message,
+        details: ebookResult.error.details,
+        hint: ebookResult.error.hint,
+      });
     }
     if (categoryResult.error) {
-      console.error("[ebooks:catalog] Category query failed", { code: categoryResult.error.code });
+      console.error("[ebooks:catalog] Category query failed", {
+        code: categoryResult.error.code,
+        message: categoryResult.error.message,
+        details: categoryResult.error.details,
+        hint: categoryResult.error.hint,
+      });
     }
     throw new Error("Unable to load the ebook library.");
   }
