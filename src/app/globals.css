@@ -372,7 +372,7 @@ h3 {
 }
 
 .primary-nav > a,
-.nav-dropdown > summary {
+.nav-dropdown-trigger {
   display: inline-flex;
   min-height: 42px;
   align-items: center;
@@ -387,7 +387,7 @@ h3 {
 }
 
 .primary-nav > a:hover,
-.nav-dropdown > summary:hover,
+.nav-dropdown-trigger:hover,
 .primary-nav > a[aria-current="page"] {
   background: #eff4ff;
   color: var(--blue-700);
@@ -398,15 +398,12 @@ h3 {
   position: relative;
 }
 
-.nav-dropdown > summary,
-.profile-menu > summary {
+.nav-dropdown-trigger,
+.profile-menu-trigger {
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  list-style: none;
-}
-
-.nav-dropdown > summary::-webkit-details-marker,
-.profile-menu > summary::-webkit-details-marker {
-  display: none;
+  font: inherit;
 }
 
 .nav-dropdown-menu,
@@ -423,6 +420,11 @@ h3 {
   border-radius: 14px;
   background: white;
   box-shadow: var(--shadow-float);
+}
+
+.nav-dropdown-menu[hidden],
+.profile-menu-panel[hidden] {
+  display: none;
 }
 
 .nav-dropdown-menu a,
@@ -463,13 +465,17 @@ h3 {
   font-size: 0.82rem;
 }
 
-.profile-menu > summary {
+.profile-menu-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
   color: #34425b;
   font-size: 0.84rem;
   font-weight: 700;
+}
+
+.profile-menu-trigger:hover {
+  color: var(--blue-700);
 }
 
 .profile-avatar {
@@ -2134,7 +2140,7 @@ h3 {
   }
 
   .primary-nav > a,
-  .nav-dropdown > summary {
+  .nav-dropdown-trigger {
     width: 100%;
     justify-content: space-between;
     padding: 12px;
