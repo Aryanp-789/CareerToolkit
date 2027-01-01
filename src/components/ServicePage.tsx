@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft, BriefcaseBusiness, CheckCircle2, UserRoundPlus } from "lucide-react";
 import { services } from "@/lib/services";
+import { displayName, getSessionUser } from "@/lib/auth/session";
 
-export default function ServicePage({ slug }: { slug: string }) {
+export default async function ServicePage({ slug }: { slug: string }) {
   const service = services.find((item) => item.slug === slug);
   if (!service) {
     return (
@@ -11,6 +12,11 @@ export default function ServicePage({ slug }: { slug: string }) {
       </main>
     );
   }
+
+  const session = await getSessionUser();
+  const name = session.user
+    ? displayName(session.profileName, session.user.user_metadata?.full_name, session.user.email)
+    : null;
 
   return (
     <main className="container section">
@@ -41,9 +47,22 @@ export default function ServicePage({ slug }: { slug: string }) {
         </article>
         <article className="card service-card">
           <span className="icon-tile"><UserRoundPlus size={21} aria-hidden="true" /></span>
-          <h3>Need an account?</h3>
-          <p className="muted">Sign in or create an account to continue.</p>
-          <Link className="btn" href="/register">Create account</Link>
+          {session.user ? (
+            <>
+              <h3>Welcome back, {name}</h3>
+              <p className="muted">You are signed in. Manage your account and saved activity from your dashboard.</p>
+              <Link className="btn" href="/dashboard">Open dashboard</Link>
+            </>
+          ) : (
+            <>
+              <h3>Need an account?</h3>
+              <p className="muted">Sign in or create an account to continue.</p>
+              <div className="service-auth-actions">
+                <Link className="btn secondary" href="/login">Sign in</Link>
+                <Link className="btn" href="/register">Create account</Link>
+              </div>
+            </>
+          )}
         </article>
       </div>
     </main>
