@@ -18,6 +18,7 @@ import { loadWikiLearningLibrary } from "@/lib/ebooks/wiki-catalog";
 import { formatWikiSummary, formatWikiTitle } from "@/lib/ebooks/wiki-presentation";
 import { wikiDetailHref } from "@/lib/ebooks/wiki-routes";
 import { services } from "@/lib/services";
+import { getSessionUser } from "@/lib/auth/session";
 
 const serviceIcons = {
   "resume-builder": FileText,
@@ -29,9 +30,10 @@ const serviceIcons = {
 
 export default async function Home() {
   const supabase = await createClient();
-  const [catalog, wikiLibrary] = await Promise.all([
+  const [catalog, wikiLibrary, session] = await Promise.all([
     loadPublishedEbookCatalog(supabase),
     loadWikiLearningLibrary(supabase),
+    getSessionUser(),
   ]);
   const featuredEbooks = catalog.ebooks.slice(0, 3);
   const featuredWiki = wikiLibrary.resources.slice(0, 3);
@@ -283,7 +285,9 @@ export default async function Home() {
               build skills and prepare for the next step at your own pace.
             </p>
           </div>
-          <Link className="btn" href="/register">Create your account</Link>
+          <Link className="btn" href={session.user ? "/dashboard" : "/register"}>
+            {session.user ? "Open your dashboard" : "Create your account"}
+          </Link>
         </div>
       </section>
 
