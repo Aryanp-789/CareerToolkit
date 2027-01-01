@@ -21,6 +21,7 @@ export async function SiteHeader() {
           name={name}
           email={session.user?.email ?? null}
           logoutButton={session.user ? <LogoutButton variant="link" /> : undefined}
+          logoutMenuItem={session.user ? <LogoutButton variant="link" menuItem /> : undefined}
         />
       </div>
     </header>
