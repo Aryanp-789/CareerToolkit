@@ -5,6 +5,7 @@ import { displayName, getSessionUser } from "@/lib/auth/session";
 
 export default async function ServicePage({ slug }: { slug: string }) {
   const service = services.find((item) => item.slug === slug);
+  const isResumeTemplateService = slug === "resume-templates";
   if (!service) {
     return (
       <main className="container section">
@@ -29,8 +30,10 @@ export default async function ServicePage({ slug }: { slug: string }) {
           <h1>{service.title}</h1>
           <p className="muted">{service.description}</p>
           <div className="notice">
-            This module is included in the starter project. Connect your Supabase project and complete
-            the setup in README to enable saved requests, consultant workflows and paid access.
+            {isResumeTemplateService
+              ? "Browse templates discovered directly from the resume_template/ folder in secure cloud storage."
+              : <>This module is included in the starter project. Connect your Supabase project and complete
+                  the setup in README to enable saved requests, consultant workflows and paid access.</>}
           </div>
         </div>
       </section>
@@ -47,7 +50,12 @@ export default async function ServicePage({ slug }: { slug: string }) {
         </article>
         <article className="card service-card">
           <span className="icon-tile"><UserRoundPlus size={21} aria-hidden="true" /></span>
-          {session.user ? (
+          {isResumeTemplateService ? (
+            <>
+              <h3>Choose your file format</h3>
+              <p className="muted">Preview PDF templates and download PDF, DOC, or DOCX files.</p>
+            </>
+          ) : session.user ? (
             <>
               <h3>Welcome back, {name}</h3>
               <p className="muted">You are signed in. Manage your account and saved activity from your dashboard.</p>

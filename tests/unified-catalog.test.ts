@@ -45,6 +45,8 @@ describe("Unified Supabase and Cloud Notes catalog", () => {
     [publishedReactEbook],
     [
       note("ebooks/Web_Development/React/React_notes.txt"),
+      note("ebooks/Web_Development/React/React_Advanced.pdf"),
+      note("ebooks/Web_Development/React/React_Reference.docx"),
       note("ebooks/Programming_Languages/Python/Python_notes.txt"),
       note("ebooks/Software_Testing_and_QA/Manual_Testing/Manual_Testing_notes.txt"),
     ],
@@ -57,15 +59,24 @@ describe("Unified Supabase and Cloud Notes catalog", () => {
       "cloud-notes",
       "cloud-notes",
       "cloud-notes",
+      "cloud-notes",
+      "cloud-notes",
     ]);
   });
 
   it("searches across both sources and preserves source-specific duplicates", () => {
     const reactResults = filterUnifiedLibraryEntries(entries, "React", "", "", "all");
-    expect(reactResults.map((entry) => entry.source)).toEqual(["supabase", "cloud-notes"]);
+    expect(reactResults.map((entry) => entry.source)).toEqual([
+      "supabase",
+      "cloud-notes",
+      "cloud-notes",
+      "cloud-notes",
+    ]);
     expect(filterUnifiedLibraryEntries(entries, "Python", "", "", "all"))
       .toHaveLength(1);
     expect(filterUnifiedLibraryEntries(entries, "Manual Testing", "", "", "all"))
+      .toHaveLength(1);
+    expect(filterUnifiedLibraryEntries(entries, "docx", "", "", "all"))
       .toHaveLength(1);
   });
 
