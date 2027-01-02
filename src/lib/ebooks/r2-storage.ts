@@ -41,11 +41,11 @@ function getR2Client() {
   return { client, bucketName: configuration.bucketName };
 }
 
-export async function getR2Document(key: string) {
+export async function getR2Document(key: string): Promise<ReadableStream<Uint8Array>> {
   const { client: r2, bucketName } = getR2Client();
   const result = await r2.send(new GetObjectCommand({ Bucket: bucketName, Key: key }));
   if (!result.Body) throw new Error("R2 returned an empty document.");
-  return result.Body.transformToString();
+  return result.Body.transformToWebStream();
 }
 
 export async function r2ObjectExists(key: string) {
@@ -70,7 +70,11 @@ export async function listAvailableR2Notes() {
       }));
       for (const object of result.Contents ?? []) {
         if (!object.Key) continue;
-        const note = parseR2EbookObjectKey(object.Key, object.LastModified ?? null);
+        const note = parseR2EbookObjectKey(
+          object.Key,
+          object.LastModified ?? null,
+          object.Size ?? null,
+        );
         if (note) objects.push(note);
       }
       continuationToken = result.IsTruncated ? result.NextContinuationToken : undefined;
@@ -98,7 +102,7 @@ export async function findAvailableR2Note(key: string) {
   return (await listAvailableR2Notes()).find((note) => note.key === key) ?? null;
 }
 
-export async function createR2DownloadUrl(key: string, filename: string) {
+export async function createR2DownloadUrl(key: string, filename: string, mimeType: string) {
   const { client: r2, bucketName } = getR2Client();
   const safeFilename = filename.replace(/["\\\r\n]/g, "_");
   return getSignedUrl(
@@ -106,7 +110,7 @@ export async function createR2DownloadUrl(key: string, filename: string) {
     new GetObjectCommand({
       Bucket: bucketName,
       Key: key,
-      ResponseContentType: "text/plain; charset=utf-8",
+      ResponseContentType: mimeType,
       ResponseContentDisposition: `attachment; filename="${safeFilename}"`,
     }),
     { expiresIn: 60 },

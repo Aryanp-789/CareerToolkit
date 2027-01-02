@@ -22,7 +22,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 
 import { listAvailableR2Notes } from "@/lib/ebooks/r2-storage";
 
-describe("R2 TXT object discovery", () => {
+describe("R2 ebook object discovery", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2027-01-01T00:00:00.000Z"));
@@ -36,12 +36,23 @@ describe("R2 TXT object discovery", () => {
   it("paginates actual bucket objects and refreshes the catalog after its TTL", async () => {
     sendMock
       .mockResolvedValueOnce({
-        Contents: [{ Key: "ebooks/Web_Development/React/React_notes.txt" }],
+        Contents: [
+          {
+            Key: "ebooks/Web_Development/React/React_notes.txt",
+            Size: 128,
+            LastModified: new Date("2026-12-30T12:00:00.000Z"),
+          },
+          { Key: "ebooks/Web_Development/React/React_Advanced.pdf", Size: 2048 },
+          { Key: "ebooks/Web_Development/React/React_Guide.doc", Size: 1024 },
+          { Key: "ebooks/Web_Development/React/React_Complete.docx", Size: 4096 },
+          { Key: "ebooks/Web_Development/React/React_Cover.png", Size: 512 },
+          { Key: "ebooks/Web_Development/React/", Size: 0 },
+        ],
         IsTruncated: true,
         NextContinuationToken: "page-two",
       })
       .mockResolvedValueOnce({
-        Contents: [{ Key: "ebooks/Programming_Languages/Python/Python_notes.txt" }],
+        Contents: [{ Key: "ebooks/Programming_Languages/Python/Python_notes.txt", Size: 256 }],
         IsTruncated: false,
       })
       .mockResolvedValueOnce({
@@ -52,8 +63,16 @@ describe("R2 TXT object discovery", () => {
     const firstCatalog = await listAvailableR2Notes();
     expect(firstCatalog.map((note) => note.key)).toEqual([
       "ebooks/Programming_Languages/Python/Python_notes.txt",
+      "ebooks/Web_Development/React/React_Advanced.pdf",
+      "ebooks/Web_Development/React/React_Complete.docx",
+      "ebooks/Web_Development/React/React_Guide.doc",
       "ebooks/Web_Development/React/React_notes.txt",
     ]);
+    expect(firstCatalog.find((note) => note.key.endsWith("/React_notes.txt"))).toMatchObject({
+      fileSize: 128,
+      lastModified: "2026-12-30T12:00:00.000Z",
+      source: "r2",
+    });
     await listAvailableR2Notes();
     expect(sendMock).toHaveBeenCalledTimes(2);
 

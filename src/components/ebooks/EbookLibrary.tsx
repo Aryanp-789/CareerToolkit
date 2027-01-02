@@ -30,6 +30,12 @@ function cloudNoteUrl(endpoint: "document" | "download", key: string) {
   return `/api/ebooks/${endpoint}?${query.toString()}`;
 }
 
+function cloudFileTypeLabel(fileExtension: R2EbookNote["fileExtension"]) {
+  if (fileExtension === "txt") return "Text Notes";
+  if (fileExtension === "pdf") return "PDF Document";
+  return "Word Document";
+}
+
 function entryTimestamp(entry: UnifiedLibraryEntry) {
   const date = entry.source === "supabase" ? entry.item.createdAt : entry.item.lastModified;
   const timestamp = date ? Date.parse(date) : 0;
@@ -123,7 +129,7 @@ export function EbookLibrary({
     setDocumentError("");
     setDocumentLoading(true);
     try {
-      const response = await fetch(cloudNoteUrl("document", note.key), { signal: controller.signal });
+      const response = await fetch(cloudNoteUrl("document", note.objectKey), { signal: controller.signal });
       if (!response.ok) {
         const result = await response.json() as { error?: string };
         throw new Error(result.error || "Unable to load these notes.");
@@ -157,7 +163,7 @@ export function EbookLibrary({
           <span className="eyebrow">CareerToolkit learning resources</span>
           <Heading id="ebook-library-title">{title}</Heading>
           <p className="muted">
-            Browse published ebooks and live Cloud Notes together across technology, engineering, business, and career growth.
+            Browse published ebooks and live Cloud documents together across technology, engineering, business, and career growth.
           </p>
         </div>
       </div>
@@ -283,22 +289,44 @@ export function EbookLibrary({
                 </>
               ) : (
                 <>
-                  <div className="ebook-cover ebook-cover-placeholder cloud-notes-cover" aria-hidden="true">TXT NOTES</div>
+                  <div className="ebook-cover ebook-cover-placeholder cloud-notes-cover" aria-hidden="true">
+                    {entry.item.fileExtension.toUpperCase()}
+                  </div>
                   <div className="ebook-card-meta">
-                    <span className="tag tag-cloud-notes">Cloud Notes</span>
-                    <span className="tag tag-content-type">TXT Document</span>
+                    <span className="tag tag-cloud-notes">Cloud Library</span>
+                    <span className="tag tag-content-type">{cloudFileTypeLabel(entry.item.fileExtension)}</span>
                     <span className="tag">{entry.item.categoryDisplayName}</span>
                   </div>
                   <h2>{entry.item.title}</h2>
-                  <p className="muted">{entry.item.technologyName} · Study notes</p>
+                  <p className="muted">{entry.item.technologyName} · {cloudFileTypeLabel(entry.item.fileExtension)}</p>
                   <p className="ebook-card-description">{entry.item.description}</p>
                   <div className="ebook-card-actions">
                     {isAuthenticated ? (
                       <>
-                        <button className="btn secondary" type="button" onClick={() => void viewNote(entry.item)}>
-                          Read notes
-                        </button>
-                        <a className="btn" href={cloudNoteUrl("download", entry.item.key)}>Download TXT</a>
+                        {entry.item.fileExtension === "txt" ? (
+                          <button className="btn secondary" type="button" onClick={() => void viewNote(entry.item)}>
+                            Read notes
+                          </button>
+                        ) : null}
+                        {entry.item.fileExtension === "pdf" ? (
+                          <button
+                            className="btn secondary"
+                            type="button"
+                            onClick={() => {
+                              documentRequestRef.current?.abort();
+                              documentRequestRef.current = null;
+                              setSelectedNote(entry.item);
+                              setDocumentText("");
+                              setDocumentError("");
+                              setDocumentLoading(false);
+                            }}
+                          >
+                            Preview PDF
+                          </button>
+                        ) : null}
+                        <a className="btn" href={cloudNoteUrl("download", entry.item.objectKey)}>
+                          Download {entry.item.fileExtension.toUpperCase()}
+                        </a>
                       </>
                     ) : (
                       <Link className="btn" href="/login">Sign in to access notes</Link>
@@ -311,8 +339,8 @@ export function EbookLibrary({
         </div>
       ) : r2Loading ? (
         <div className="ebook-empty-state">
-          <h2>Loading Cloud Notes</h2>
-          <p className="muted">Checking the available notes catalog. Published Supabase ebooks will appear here too.</p>
+          <h2>Loading Cloud Library</h2>
+          <p className="muted">Checking the available cloud documents. Published Supabase ebooks will appear here too.</p>
         </div>
       ) : (
         <div className="ebook-empty-state">
@@ -333,17 +361,29 @@ export function EbookLibrary({
         >
           <div className="r2-notes-viewer-heading">
             <div>
-              <span className="tag tag-cloud-notes">Cloud Notes</span>
+              <span className="tag tag-cloud-notes">Cloud Library</span>
               <h2 id="r2-notes-viewer-title">{selectedNote.title}</h2>
               <p className="muted">{selectedNote.categoryName} / {selectedNote.technologyName}</p>
             </div>
             <button className="btn secondary" type="button" onClick={closeNote}>Close</button>
           </div>
-          {documentLoading ? <p className="muted" role="status">Loading notes securely...</p> : null}
-          {documentError ? <p className="r2-notes-error" role="alert">{documentError}</p> : null}
-          {!documentLoading && !documentError ? <pre>{documentText}</pre> : null}
-          {!documentLoading && !documentError && isAuthenticated ? (
-            <a className="btn" href={cloudNoteUrl("download", selectedNote.key)}>Download TXT</a>
+          {selectedNote.fileExtension === "pdf" ? (
+            <iframe
+              className="r2-pdf-preview"
+              title={`${selectedNote.title} PDF preview`}
+              src={cloudNoteUrl("document", selectedNote.objectKey)}
+            />
+          ) : (
+            <>
+              {documentLoading ? <p className="muted" role="status">Loading notes securely...</p> : null}
+              {documentError ? <p className="r2-notes-error" role="alert">{documentError}</p> : null}
+              {!documentLoading && !documentError ? <pre>{documentText}</pre> : null}
+            </>
+          )}
+          {isAuthenticated ? (
+            <a className="btn" href={cloudNoteUrl("download", selectedNote.objectKey)}>
+              Download {selectedNote.fileExtension.toUpperCase()}
+            </a>
           ) : null}
         </div>
       ) : null}

@@ -2497,6 +2497,14 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+.r2-pdf-preview {
+  width: 100%;
+  min-height: min(75vh, 900px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faff;
+}
+
 .r2-notes-error {
   margin: 0;
   color: var(--danger);

@@ -134,17 +134,33 @@ export type R2EbookCategory = {
   technologies: R2EbookTechnology[];
 };
 
+export type R2EbookFileExtension = "txt" | "pdf" | "doc" | "docx";
+
+const supportedFileTypes: Record<R2EbookFileExtension, { mimeType: string }> = {
+  txt: { mimeType: "text/plain" },
+  pdf: { mimeType: "application/pdf" },
+  doc: { mimeType: "application/msword" },
+  docx: { mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+};
+
 export type R2EbookNote = {
   id: string;
   key: string;
+  objectKey: string;
   filename: string;
   title: string;
+  category: string;
   categoryName: string;
   categoryFolder: string;
+  technology: string;
   technologyName: string;
   technologyFolder: string;
   description: string;
+  fileExtension: R2EbookFileExtension;
+  mimeType: string;
+  fileSize: number | null;
   lastModified: string | null;
+  source: "r2";
 };
 
 export const R2_EBOOK_CATEGORIES: R2EbookCategory[] = categoryDefinitions.map((category) => ({
@@ -174,8 +190,17 @@ function readableFolder(value: string) {
     .replace(/\b[a-z]/gi, (character) => character.toUpperCase());
 }
 
-function readableFilename(filename: string, technologyFolder: string, technologyName: string) {
-  const stem = filename.replace(/\.txt$/i, "");
+function isR2EbookFileExtension(value: string): value is R2EbookFileExtension {
+  return value === "txt" || value === "pdf" || value === "doc" || value === "docx";
+}
+
+function readableFilename(
+  filename: string,
+  fileExtension: R2EbookFileExtension,
+  technologyFolder: string,
+  technologyName: string,
+) {
+  const stem = filename.slice(0, -(fileExtension.length + 1));
   if (stem === technologyFolder) return technologyName;
   for (const separator of ["_", "-"]) {
     const knownPrefix = `${technologyFolder}${separator}`;
@@ -190,36 +215,46 @@ function readableFilename(filename: string, technologyFolder: string, technology
 export function parseR2EbookObjectKey(
   key: string,
   lastModified: Date | null = null,
+  fileSize: number | null = null,
 ): R2EbookNote | null {
   const segments = key.split("/");
+  const filename = segments[3] ?? "";
+  const extension = filename.match(/\.([^.]+)$/)?.[1]?.toLowerCase() ?? "";
   if (
     segments.length !== 4
     || segments[0] !== "ebooks"
     || segments.some((segment) => !segment || segment === "." || segment === ".." || /[\\\u0000-\u001f\u007f]/.test(segment))
-    || !/\.txt$/i.test(segments[3])
+    || !isR2EbookFileExtension(extension)
   ) {
     return null;
   }
 
-  const [, categoryFolder, technologyFolder, filename] = segments;
+  const [, categoryFolder, technologyFolder] = segments;
   const knownTechnology = findR2EbookTechnology(categoryFolder, technologyFolder);
   const knownCategory = R2_EBOOK_CATEGORIES.find((category) => category.folder === categoryFolder);
   const categoryName = knownCategory?.name ?? readableFolder(categoryFolder);
   const technologyName = knownTechnology?.name ?? readableFolder(technologyFolder);
-  const title = readableFilename(filename, technologyFolder, technologyName);
+  const title = readableFilename(filename, extension, technologyFolder, technologyName);
   if (!title) return null;
 
   return {
     id: `r2:${key}`,
     key,
+    objectKey: key,
     filename,
     title,
+    category: categoryName,
     categoryName,
     categoryFolder,
+    technology: technologyName,
     technologyName,
     technologyFolder,
-    description: `${technologyName} notes in ${categoryName}.`,
+    description: `${technologyName} resource in ${categoryName}.`,
+    fileExtension: extension,
+    mimeType: supportedFileTypes[extension].mimeType,
+    fileSize: fileSize !== null && Number.isFinite(fileSize) && fileSize >= 0 ? fileSize : null,
     lastModified: lastModified?.toISOString() ?? null,
+    source: "r2",
   };
 }
 
@@ -228,7 +263,14 @@ export function searchR2EbookNotes(notes: R2EbookNote[], query: string) {
   if (!normalizedQuery) return notes;
 
   return notes.filter((note) =>
-    [note.title, note.categoryName, note.technologyName, note.description, note.filename]
+    [
+      note.title,
+      note.category,
+      note.technology,
+      note.description,
+      note.filename,
+      note.fileExtension,
+    ]
       .join(" ")
       .toLocaleLowerCase()
       .includes(normalizedQuery),
